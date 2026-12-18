@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Services - QuickQ</title>
+  <link href="vendor/bootstrap.min.css" rel="stylesheet">
+  <link href="css/style.css" rel="stylesheet">
+</head>
+<body>
+<div class="app">
+<aside class="rail" id="side"></aside>
+<div>
+<header class="topbar" id="nav"></header>
+<main class="page">
+
+<div class="page-head"><div><h1>Services</h1><p>Everything customers can book.</p></div><a href="admin-add-service.html" class="btn btn-primary">Add service</a></div>
+<div class="panel"><div class="table-wrap"><table class="table-q"><thead><tr><th>ID</th><th>Service</th><th>Code</th><th>Average time</th><th>Status</th><th class="end">Actions</th></tr></thead><tbody id="rows"></tbody></table></div></div>
+<div class="modal fade" id="del" tabindex="-1" aria-labelledby="delTitle"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+  <div class="modal-header"><h2 class="modal-title h5" id="delTitle">Delete service</h2><button class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+  <div class="modal-body" id="delBody"></div>
+  <div class="modal-footer"><button class="btn btn-ghost" data-bs-dismiss="modal">Keep service</button><button class="btn btn-danger" id="delOk">Delete service</button></div>
+</div></div></div>
+
+</main>
+</div>
+</div>
+<script src="vendor/bootstrap.bundle.min.js"></script>
+<script src="js/api.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+(async () => {
+  const user = await QQ.init("ADMIN");
+  if (!user) return;
+
+  $('rows').innerHTML = QQ.skeletonRows(6);
+  const modal = new bootstrap.Modal($('del')); let pending = null, list = [];
+  async function load() {
+    try {
+      list = await QQ.get('/admin/services');
+      $('rows').innerHTML = list.length ? list.map(s => `<tr><td class="num">${s.id}</td><td class="strong">${QQ.esc(s.serviceName)}</td><td><span class="code">${QQ.esc(s.serviceCode)}</span></td><td class="num">${s.averageTime} min</td><td>${QQ.statusChip(s.status)}</td>
+        <td class="end"><a class="btn btn-ghost btn-sm" href="admin-add-service.html?id=${s.id}">Edit</a> <button class="btn btn-danger-soft btn-sm" data-del="${s.id}">Delete</button></td></tr>`).join('') : QQ.stateRow(6, 'No services yet. Add one so customers can book tokens.');
+      document.querySelectorAll('[data-del]').forEach(b => b.onclick = () => { pending = list.find(s => String(s.id) === b.dataset.del); $('delBody').textContent = `Delete "${pending.serviceName}"? Customers will no longer be able to book it.`; modal.show(); });
+    } catch (e) { QQ.failed($('rows'), e, 6); }
+  }
+  $('delOk').onclick = async () => { try { await QQ.del('/admin/services/' + pending.id); QQ.toast('Service deleted.'); } catch (e) { QQ.toast(e.message, 'danger'); } modal.hide(); load(); };
+  if (new URLSearchParams(location.search).get('saved')) QQ.toast('Service saved.');
+  load();
+
+})();
+</script>
+</body>
+</html>

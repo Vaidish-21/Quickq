@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Add service - QuickQ</title>
+  <link href="vendor/bootstrap.min.css" rel="stylesheet">
+  <link href="css/style.css" rel="stylesheet">
+</head>
+<body>
+<div class="app">
+<aside class="rail" id="side"></aside>
+<div>
+<header class="topbar" id="nav"></header>
+<main class="page">
+
+<div class="page-head"><div><h1 id="title">Add service</h1><p>Customers pick from these when they book a token.</p></div></div>
+<div class="panel panel-pad" style="max-width:680px">
+  <div id="msg"></div>
+  <form id="f" novalidate>
+    <div class="row g-3">
+      <div class="col-md-8"><label class="form-label" for="serviceName">Service name</label><input class="form-control" id="serviceName" name="serviceName" required maxlength="50"><div class="invalid-feedback">Enter a service name.</div></div>
+      <div class="col-md-4"><label class="form-label" for="serviceCode">Service code</label><input class="form-control text-uppercase" id="serviceCode" name="serviceCode" required maxlength="4" pattern="[A-Za-z]{2,4}"><div class="invalid-feedback">Use 2 to 4 letters.</div></div>
+      <div class="col-md-6"><label class="form-label" for="averageTime">Average service time (minutes)</label><input type="number" class="form-control" id="averageTime" name="averageTime" required min="1" max="120"><div class="invalid-feedback">Enter a number from 1 to 120.</div></div>
+      <div class="col-md-6"><label class="form-label" for="status">Service status</label><select class="form-select" id="status" name="status"><option value="ACTIVE">Active</option><option value="INACTIVE">Inactive</option></select></div>
+      <div class="col-12"><label class="form-label" for="description">Service description</label><textarea class="form-control" id="description" name="description" rows="3" required maxlength="200"></textarea><div class="invalid-feedback">Add a short description.</div></div>
+    </div>
+    <div class="mt-4 d-flex gap-2"><button class="btn btn-primary" type="submit" id="btn">Save service</button><a href="admin-services.html" class="btn btn-ghost">Cancel</a></div>
+  </form>
+</div>
+
+</main>
+</div>
+</div>
+<script src="vendor/bootstrap.bundle.min.js"></script>
+<script src="js/api.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+(async () => {
+  const user = await QQ.init("ADMIN");
+  if (!user) return;
+
+  const id = new URLSearchParams(location.search).get('id');
+  if (id) {
+    $('title').textContent = 'Edit service'; $('btn').textContent = 'Update service';
+    try { const s = await QQ.get('/admin/services/' + id); ['serviceName', 'serviceCode', 'averageTime', 'description', 'status'].forEach(k => $(k).value = s[k]); }
+    catch (e) { QQ.message($('msg'), e.message); }
+  }
+  $('f').addEventListener('submit', async e => {
+    e.preventDefault(); if (!QQ.validate(e.target)) return;
+    const body = { serviceName: $('serviceName').value.trim(), serviceCode: $('serviceCode').value.trim().toUpperCase(), averageTime: Number($('averageTime').value), description: $('description').value.trim(), status: $('status').value };
+    try { id ? await QQ.put('/admin/services/' + id, body) : await QQ.post('/admin/services', body); location.href = 'admin-services.html?saved=1'; }
+    catch (err) { if (err.errors && Object.keys(err.errors).length) QQ.fieldErrors(e.target, err.errors); else QQ.message($('msg'), err.message); }
+  });
+
+})();
+</script>
+</body>
+</html>

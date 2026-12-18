@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Token records - QuickQ</title>
+  <link href="vendor/bootstrap.min.css" rel="stylesheet">
+  <link href="css/style.css" rel="stylesheet">
+</head>
+<body>
+<div class="app">
+<aside class="rail" id="side"></aside>
+<div>
+<header class="topbar" id="nav"></header>
+<main class="page">
+
+<div class="page-head"><div><h1>Token records</h1><p>Every token, filtered by service, date and status.</p></div></div>
+<div class="panel panel-pad mb-4"><div class="row g-3 align-items-end">
+  <div class="col-md-3"><label class="form-label" for="fs">Service</label><select class="form-select" id="fs"><option value="">All services</option></select></div>
+  <div class="col-md-3"><label class="form-label" for="fd">Date</label><input type="date" class="form-control" id="fd"></div>
+  <div class="col-md-3"><label class="form-label" for="ft">Status</label><select class="form-select" id="ft"><option value="">All statuses</option><option value="WAITING">Waiting</option><option value="CALLED">Called</option><option value="COMPLETED">Completed</option><option value="ABSENT">Absent</option></select></div>
+  <div class="col-md-3"><button class="btn btn-ghost w-100" id="clr">Clear filters</button></div>
+</div></div>
+<div class="panel"><div class="table-wrap"><table class="table-q"><thead><tr><th>Token</th><th>Customer</th><th>Service</th><th>Date</th><th>Time</th><th>Status</th></tr></thead><tbody id="rows"></tbody></table></div></div>
+<div class="text-muted small mt-2" id="count"></div>
+
+</main>
+</div>
+</div>
+<script src="vendor/bootstrap.bundle.min.js"></script>
+<script src="js/api.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+(async () => {
+  const user = await QQ.init("STAFF");
+  if (!user) return;
+
+  $('rows').innerHTML = QQ.skeletonRows(6);
+  try { $('fs').innerHTML += (await QQ.get('/public/services')).map(s => `<option value="${s.id}">${QQ.esc(s.serviceName)}</option>`).join(''); } catch (e) { /* the table shows its own error */ }
+  $('fd').value = QQ.today();
+  async function load() {
+    const p = new URLSearchParams(); if ($('fs').value) p.set('serviceId', $('fs').value); if ($('fd').value) p.set('date', $('fd').value); if ($('ft').value) p.set('status', $('ft').value);
+    try {
+      const list = await QQ.get('/staff/tokens?' + p);
+      $('rows').innerHTML = list.length ? list.map(t => `<tr><td class="strong">${QQ.esc(t.tokenNumber)}</td><td>${QQ.esc(t.customerName)}</td><td>${QQ.esc(t.serviceName)}</td><td class="num">${QQ.fmtDate(t.bookingDate)}</td><td class="num">${QQ.esc(t.bookingTime)}</td><td>${QQ.statusChip(t.status)}</td></tr>`).join('') : QQ.stateRow(6, 'No tokens match these filters. Try another date or clear the filters.');
+      $('count').textContent = list.length + (list.length === 1 ? ' token' : ' tokens');
+    } catch (e) { QQ.failed($('rows'), e, 6); }
+  }
+  ['fs', 'fd', 'ft'].forEach(i => $(i).addEventListener('change', load));
+  $('clr').onclick = () => { $('fs').value = ''; $('fd').value = ''; $('ft').value = ''; load(); };
+  load(); QQ.poll(load, 8000);
+
+})();
+</script>
+</body>
+</html>

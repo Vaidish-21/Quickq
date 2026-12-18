@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Create account - QuickQ</title>
+  <link href="vendor/bootstrap.min.css" rel="stylesheet">
+  <link href="css/style.css" rel="stylesheet">
+</head>
+<body>
+<div class="auth"><section class="auth-side">
+  <a class="brand" href="index.html"><span class="brand-mark" data-mark>Q</span><span data-org>QuickQ</span></a>
+  <div><span class="led" data-g="~~~~~~" aria-hidden="true">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>
+  <h2 class="mt-4">Skip the wait, not the service.</h2><p>Create a customer account and take tokens from home.</p></div>
+  <div class="small" style="color:#8e9bb8">Each service has its own queue, so you only wait behind people who need the same thing.</div>
+</section>
+<section class="auth-form"><div class="inner">
+  <h1>Create your account</h1><p class="text-muted mb-4">Customer accounts only. Staff accounts are created by an admin.</p>
+  <div id="msg"></div>
+  <form id="f" novalidate>
+    <div class="mb-3"><label class="form-label" for="name">Full name</label><input class="form-control" id="name" name="name" required minlength="3" maxlength="60" autocomplete="name"><div class="invalid-feedback">Enter your full name (at least 3 characters).</div></div>
+    <div class="mb-3"><label class="form-label" for="mobile">Mobile number</label><input class="form-control" id="mobile" name="mobile" required inputmode="numeric" pattern="[6-9][0-9]{9}" maxlength="10" autocomplete="tel-national"><div class="invalid-feedback">Enter a 10-digit mobile number.</div></div>
+    <div class="mb-3"><label class="form-label" for="email">Email address</label><input type="email" class="form-control" id="email" name="email" required autocomplete="email"><div class="invalid-feedback">Enter a valid email address.</div></div>
+    <div class="row g-3 mb-4">
+      <div class="col-sm-6"><label class="form-label" for="pw">Password</label><input type="password" class="form-control" id="pw" name="password" required minlength="8" pattern="(?=.*[A-Za-z])(?=.*[0-9]).{8,}" autocomplete="new-password"><div class="invalid-feedback">Use 8 or more characters with a letter and a number.</div></div>
+      <div class="col-sm-6"><label class="form-label" for="pw2">Confirm password</label><input type="password" class="form-control" id="pw2" required autocomplete="new-password"><div class="invalid-feedback">Passwords do not match.</div></div>
+    </div>
+    <button class="btn btn-primary btn-lg w-100" type="submit">Create account</button>
+  </form>
+  <p class="text-center mt-4 mb-0 text-muted">Already registered? <a href="login.html">Log in</a></p>
+</div></section></div>
+<script src="vendor/bootstrap.bundle.min.js"></script>
+<script src="js/api.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+(async () => {
+  const user = await QQ.init();
+  
+
+  if (user) { location.replace(QQ.HOME[user.role]); return; }
+  const match = () => $('pw2').setCustomValidity($('pw2').value === $('pw').value ? '' : 'mismatch');
+  $('pw').addEventListener('input', match); $('pw2').addEventListener('input', match);
+  $('f').addEventListener('submit', async e => {
+    e.preventDefault(); match(); if (!QQ.validate(e.target)) return;
+    try {
+      await QQ.post('/auth/register', { name: $('name').value.trim(), mobile: $('mobile').value, email: $('email').value.trim(), password: $('pw').value });
+      location.href = 'login.html?registered=1';
+    } catch (err) {
+      if (err.errors && Object.keys(err.errors).length) QQ.fieldErrors(e.target, err.errors); else QQ.message($('msg'), err.message);
+    }
+  });
+
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dashboard - QuickQ</title>
+  <link href="vendor/bootstrap.min.css" rel="stylesheet">
+  <link href="css/style.css" rel="stylesheet">
+</head>
+<body>
+<div class="app">
+<aside class="rail" id="side"></aside>
+<div>
+<header class="topbar" id="nav"></header>
+<main class="page">
+
+<div class="page-head"><div><h1>Dashboard</h1><p>Today across all services.</p></div></div>
+<div id="msg"></div>
+<div class="metrics">
+  <div class="metric"><div class="v" id="a1">-</div><div class="l">Total tokens today</div></div>
+  <div class="metric"><div class="v" id="a2">-</div><div class="l">Completed tokens</div></div>
+  <div class="metric"><div class="v" id="a3">-</div><div class="l">Waiting tokens</div></div>
+  <div class="metric"><div class="v" id="a4">-</div><div class="l">Absent customers</div></div>
+</div>
+<div class="panel"><div class="panel-head"><h2>Queue by service</h2><span class="text-muted small">Bar length shows people waiting</span></div><div id="loads"><div class="p-4"><span class="skel"></span></div></div></div>
+
+</main>
+</div>
+</div>
+<script src="vendor/bootstrap.bundle.min.js"></script>
+<script src="js/api.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+(async () => {
+  const user = await QQ.init("ADMIN");
+  if (!user) return;
+
+  async function load() {
+    try {
+      const d = await QQ.get('/admin/dashboard');
+      QQ.message($('msg'), '');
+      $('a1').textContent = d.totalTokensToday; $('a2').textContent = d.completedTokens; $('a3').textContent = d.waitingTokens; $('a4').textContent = d.absentCustomers;
+      const max = Math.max(10, ...d.queues.map(q => q.waitingCount));
+      $('loads').innerHTML = d.queues.length ? d.queues.map(q => `<div class="load-row"><div><b>${QQ.esc(q.serviceName)}</b> <span class="code ms-1">${QQ.esc(q.serviceCode)}</span><div class="small text-muted">${q.averageTime} min per customer</div></div>
+        <div class="bar" role="img" aria-label="${q.waitingCount} waiting"><span class="${QQ.esc(q.risk)}" style="width:${Math.round(q.waitingCount / max * 100)}%"></span></div>
+        <div class="small">${q.nowServing ? `Serving <b>${QQ.esc(q.nowServing)}</b> - ${QQ.esc(q.servingCustomer)}<br><span class="text-muted">Staff: ${QQ.esc(q.servedBy || '-')}</span>` : '<span class="text-muted">No one being served</span>'}</div>
+<div class="num"><b>${q.waitingCount}</b> waiting</div><div>${QQ.riskChip(q.risk)}</div></div>`).join('')
+        : '<div class="empty"><h3>No services yet</h3><p>Add your first service so customers can book tokens.</p><a class="btn btn-primary" href="admin-add-service.html">Add service</a></div>';
+    } catch (e) { QQ.message($('msg'), e.message); }
+  }
+  load(); QQ.poll(load, 8000);
+
+})();
+</script>
+</body>
+</html>

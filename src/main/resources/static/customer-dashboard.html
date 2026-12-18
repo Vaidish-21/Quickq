@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dashboard - QuickQ</title>
+  <link href="vendor/bootstrap.min.css" rel="stylesheet">
+  <link href="css/style.css" rel="stylesheet">
+</head>
+<body>
+<div class="app">
+<aside class="rail" id="side"></aside>
+<div>
+<header class="topbar" id="nav"></header>
+<main class="page">
+
+<div class="page-head"><div><h1 id="welcome">Welcome</h1><p>Here is where you stand today.</p></div><a href="book-token.html" class="btn btn-primary">Book new token</a></div>
+<div id="msg"></div>
+<div class="metrics" style="grid-template-columns:repeat(2,1fr);max-width:520px">
+  <div class="metric"><div class="v" id="nToday">-</div><div class="l">My tokens today</div></div>
+  <div class="metric"><div class="v" id="nActive">-</div><div class="l">Active tokens</div></div>
+</div>
+<div class="row g-4">
+  <div class="col-xl-12"><div id="active"><div class="panel panel-pad"><span class="skel mb-3" style="width:40%"></span><span class="skel" style="width:70%"></span></div></div></div>
+</div>
+
+</main>
+</div>
+</div>
+<script src="vendor/bootstrap.bundle.min.js"></script>
+<script src="js/api.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+(async () => {
+  const user = await QQ.init("CUSTOMER");
+  if (!user) return;
+
+  $('welcome').textContent = 'Welcome, ' + user.name.split(' ')[0];
+  async function load() {
+    try {
+      const d = await QQ.get('/customer/dashboard');
+      QQ.message($('msg'), '');
+      $('nToday').textContent = d.tokensToday; $('nActive').textContent = d.activeTokens;
+      $('active').innerHTML = d.activeToken ? QQ.ticket(d.activeToken) : `<div class="panel">${QQ.empty('No active token', 'Choose a service and your token appears here with a live position.', 'book-token.html', 'Book new token')}</div>`;
+    } catch (e) { QQ.message($('msg'), e.message); }
+  }
+  load(); QQ.poll(load);
+
+})();
+</script>
+</body>
+</html>

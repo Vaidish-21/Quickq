@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Counter - QuickQ</title>
+  <link href="vendor/bootstrap.min.css" rel="stylesheet">
+  <link href="css/style.css" rel="stylesheet">
+</head>
+<body>
+<div class="app">
+<aside class="rail" id="side"></aside>
+<div>
+<header class="topbar" id="nav"></header>
+<main class="page">
+
+<div class="page-head"><div><h1>Counter</h1><p>Call, complete or skip customers for one service at a time.</p></div><div class="seg" id="seg" role="tablist" aria-label="Service"></div></div>
+<div id="msg"></div>
+<div class="console">
+  <div>
+    <div class="counter">
+      <div class="lbl"><span>Currently serving</span><span id="svcName"></span></div>
+      <span class="led" id="curNo" data-g="~~~~~~">------</span>
+      <div class="who" id="curName"></div>
+    </div>
+    <div class="actions">
+      <button class="btn btn-primary" id="bNext">Call next customer</button>
+      <button class="btn btn-ok" id="bDone">Complete current token</button>
+      <button class="btn btn-danger-soft" id="bAbs">Mark customer absent</button>
+    </div>
+    <p class="hint">Each service has one counter.</p>
+  </div>
+  <div class="panel"><div class="panel-head"><h2>Waiting queue</h2><span class="text-muted small" id="count"></span></div>
+    <div class="table-wrap"><table class="table-q"><thead><tr><th>Position</th><th>Token</th><th>Customer</th><th>Est. wait</th><th>Risk</th></tr></thead><tbody id="rows"></tbody></table></div></div>
+</div>
+
+</main>
+</div>
+</div>
+<script src="vendor/bootstrap.bundle.min.js"></script>
+<script src="js/api.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+(async () => {
+  const user = await QQ.init("STAFF");
+  if (!user) return;
+
+  let services = [], current = null;
+  try { services = await QQ.get('/public/services'); } catch (e) { QQ.message($('msg'), e.message); }
+  const saved = sessionStorage.getItem('qqSvc');
+  current = services.find(s => String(s.id) === saved) || services[0] || null;
+  function seg() { $('seg').innerHTML = services.map(s => `<button role="tab" class="${current && s.id === current.id ? 'on' : ''}" aria-selected="${current && s.id === current.id}" data-id="${s.id}">${QQ.esc(s.serviceName)}</button>`).join('');
+    $('seg').querySelectorAll('button').forEach(b => b.onclick = () => { current = services.find(s => String(s.id) === b.dataset.id); sessionStorage.setItem('qqSvc', current.id); seg(); load(); }); }
+  seg();
+  async function load() {
+    if (!current) { $('rows').innerHTML = QQ.stateRow(5, 'No services yet. Ask an admin to add one.'); return; }
+    $('svcName').textContent = current.serviceName;
+    try {
+      const q = await QQ.get('/staff/queue/' + current.id);
+      QQ.message($('msg'), '');
+      QQ.led($('curNo'), q.currentlyServing ? q.currentlyServing.tokenNumber : '------');
+      $('curName').textContent = q.currentlyServing ? q.currentlyServing.customerName : 'No customer at the counter';
+      $('count').textContent = q.waiting.length + ' waiting';
+      $('rows').innerHTML = q.waiting.length ? q.waiting.map(t => `<tr><td class="strong">${t.queuePosition}</td><td class="strong">${QQ.esc(t.tokenNumber)}</td><td>${QQ.esc(t.customerName)}</td><td class="num">${t.waitingMinutes} min</td><td>${QQ.riskChip(t.risk)}</td></tr>`).join('') : QQ.stateRow(5, 'The queue is empty. New tokens will appear here.');
+      $('bNext').disabled = !!q.currentlyServing || !q.waiting.length; $('bDone').disabled = !q.currentlyServing; $('bAbs').disabled = !q.currentlyServing;
+    } catch (e) { QQ.message($('msg'), e.message); }
+  }
+  const act = action => async () => {
+    if (!current) return;
+    try { const r = await QQ.post(`/staff/queue/${current.id}/${action}`); QQ.toast(r.message || 'Done'); } catch (e) { QQ.toast(e.message, 'danger'); }
+    load();
+  };
+  const next = act('call-next'), done = act('complete'), absent = act('absent');
+  $('bNext').onclick = next; $('bDone').onclick = done; $('bAbs').onclick = absent;
+  load(); QQ.poll(load);
+
+})();
+</script>
+</body>
+</html>

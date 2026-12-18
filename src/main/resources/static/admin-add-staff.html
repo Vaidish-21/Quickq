@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Staff - QuickQ</title>
+  <link href="vendor/bootstrap.min.css" rel="stylesheet">
+  <link href="css/style.css" rel="stylesheet">
+</head>
+<body>
+<div class="app">
+<aside class="rail" id="side"></aside>
+<div>
+<header class="topbar" id="nav"></header>
+<main class="page">
+
+<div class="page-head"><div><h1>Staff</h1><p>Staff accounts can run counters. Their role is set to Staff automatically.</p></div></div>
+<div class="row g-4">
+  <div class="col-xl-5"><div class="panel panel-pad">
+    <h2 class="h5 mb-3">Add staff member</h2>
+    <div id="msg"></div>
+    <form id="f" novalidate>
+      <div class="mb-3"><label class="form-label" for="name">Staff name</label><input class="form-control" id="name" name="name" required minlength="3" maxlength="60"><div class="invalid-feedback">Enter the staff member's name.</div></div>
+      <div class="mb-3"><label class="form-label" for="email">Email</label><input type="email" class="form-control" id="email" name="email" required><div class="invalid-feedback">Enter a valid email address.</div></div>
+      <div class="mb-3"><label class="form-label" for="mobile">Mobile number</label><input class="form-control" id="mobile" name="mobile" required pattern="[6-9][0-9]{9}" maxlength="10" inputmode="numeric"><div class="invalid-feedback">Enter a 10-digit mobile number.</div></div>
+      <div class="row g-3 mb-4">
+        <div class="col-sm-6"><label class="form-label" for="pw">Password</label><input type="password" class="form-control" id="pw" name="password" required pattern="(?=.*[A-Za-z])(?=.*[0-9]).{8,}" autocomplete="new-password"><div class="invalid-feedback">Use 8 or more characters with a letter and a number.</div></div>
+        <div class="col-sm-6"><label class="form-label" for="pw2">Confirm password</label><input type="password" class="form-control" id="pw2" required autocomplete="new-password"><div class="invalid-feedback">Passwords do not match.</div></div>
+      </div>
+      <button class="btn btn-primary" type="submit">Create staff account</button>
+    </form>
+  </div></div>
+  <div class="col-xl-7"><div class="panel"><div class="panel-head"><h2>Staff accounts</h2></div><div class="table-wrap"><table class="table-q"><thead><tr><th>Name</th><th>Email</th><th>Mobile</th><th class="end"></th></tr></thead><tbody id="rows"></tbody></table></div></div></div>
+</div>
+
+</main>
+</div>
+</div>
+<script src="vendor/bootstrap.bundle.min.js"></script>
+<script src="js/api.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+(async () => {
+  const user = await QQ.init("ADMIN");
+  if (!user) return;
+
+  $('rows').innerHTML = QQ.skeletonRows(4);
+  const match = () => $('pw2').setCustomValidity($('pw2').value === $('pw').value ? '' : 'mismatch');
+  $('pw').addEventListener('input', match); $('pw2').addEventListener('input', match);
+  async function load() {
+    try {
+      const list = await QQ.get('/admin/staff');
+      $('rows').innerHTML = list.length ? list.map(u => `<tr><td class="strong">${QQ.esc(u.name)}</td><td>${QQ.esc(u.email)}</td><td class="num">${QQ.esc(u.mobile)}</td><td class="end"><button class="btn btn-danger-soft btn-sm" data-id="${u.id}">Remove</button></td></tr>`).join('') : QQ.stateRow(4, 'No staff accounts yet. Add the first one using the form.');
+      document.querySelectorAll('[data-id]').forEach(b => b.onclick = async () => {
+        if (!confirm('Remove this staff account?')) return;
+        try { await QQ.del('/admin/staff/' + b.dataset.id); QQ.toast('Staff account removed.'); } catch (e) { QQ.toast(e.message, 'danger'); } load();
+      });
+    } catch (e) { QQ.failed($('rows'), e, 4); }
+  }
+  $('f').addEventListener('submit', async e => {
+    e.preventDefault(); match(); if (!QQ.validate(e.target)) return;
+    try {
+      await QQ.post('/admin/staff', { name: $('name').value.trim(), email: $('email').value.trim(), mobile: $('mobile').value, password: $('pw').value });
+      QQ.toast('Staff account created.'); e.target.reset(); e.target.classList.remove('was-validated'); load();
+    } catch (err) { if (err.errors && Object.keys(err.errors).length) QQ.fieldErrors(e.target, err.errors); else QQ.message($('msg'), err.message); }
+  });
+  load();
+
+})();
+</script>
+</body>
+</html>

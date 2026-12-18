@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Live queue - QuickQ</title>
+  <link href="vendor/bootstrap.min.css" rel="stylesheet">
+  <link href="css/style.css" rel="stylesheet">
+</head>
+<body>
+<div id="nav"></div>
+
+<div class="wrap section" style="padding-top:40px">
+  <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3"><div><h2 class="mb-1">Check Queue</h2><p class="sub mb-0">Updates every few seconds. No login needed.</p></div><span class="chip chip-Low" id="liveChip">Live</span></div>
+  <div class="panel"><div class="table-wrap"><table class="table-q"><thead><tr><th>Service</th><th>Now serving</th><th>Waiting</th><th>Wait for a new token</th><th>Level</th></tr></thead>
+  <tbody id="rows"><tr><td colspan="5" class="state">Loading the queue...</td></tr></tbody></table></div></div>
+</div>
+<footer class="site-foot"><div class="wrap d-flex flex-wrap justify-content-between gap-2"><span><span data-org>QuickQ</span> queue management</span><span>Powered by QuickQ</span></div></footer>
+<script src="vendor/bootstrap.bundle.min.js"></script>
+<script src="js/api.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+(async () => {
+  const user = await QQ.init();
+  
+
+  async function load() {
+    try {
+      const q = await QQ.get('/public/queue-status');
+      $('liveChip').className = 'chip chip-Low'; $('liveChip').textContent = 'Live';
+      $('rows').innerHTML = q.length ? q.map(r => `<tr><td><span class="code me-2">${QQ.esc(r.serviceCode)}</span>${QQ.esc(r.serviceName)}</td>
+        <td><span class="led-pill">${QQ.ledHTML(r.nowServing || '------')}</span></td><td class="num">${r.waitingCount}</td><td class="num">${r.estimatedWaitMinutes} min</td><td>${QQ.riskChip(r.risk)}</td></tr>`).join('') : QQ.stateRow(5, 'No services are open yet.');
+    } catch (e) { $('liveChip').className = 'chip chip-High'; $('liveChip').textContent = 'Offline'; QQ.failed($('rows'), e, 5); }
+  }
+  load(); QQ.poll(load);
+
+})();
+</script>
+</body>
+</html>

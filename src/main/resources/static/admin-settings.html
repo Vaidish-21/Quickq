@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Organization - QuickQ</title>
+  <link href="vendor/bootstrap.min.css" rel="stylesheet">
+  <link href="css/style.css" rel="stylesheet">
+</head>
+<body>
+<div class="app">
+<aside class="rail" id="side"></aside>
+<div>
+<header class="topbar" id="nav"></header>
+<main class="page">
+
+<div class="page-head"><div><h1>Organization</h1><p>QuickQ works for any place with a queue: a bank, hospital, college, government office, salon and more. Set your name here; add your own services under Services.</p></div></div>
+<div class="row g-4">
+  <div class="col-lg-6"><div class="panel panel-pad">
+    <div id="msg"></div>
+    <form id="f" novalidate>
+      <div class="mb-3"><label class="form-label" for="name">Organization name</label><input class="form-control" id="name" required maxlength="40"><div class="invalid-feedback">Enter the organization name.</div></div>
+      <div class="mb-4"><label class="form-label" for="type">Type of organization</label>
+        <select class="form-select" id="type" required>
+          <option>Bank / Finance</option><option>Hospital / Clinic</option><option>College / School</option>
+          <option>Government Office</option><option>Salon / Spa</option><option>Retail / Showroom</option><option>General</option>
+        </select></div>
+      <button class="btn btn-primary" type="submit">Save</button>
+    </form>
+  </div></div>
+</div>
+
+</main>
+</div>
+</div>
+<script src="vendor/bootstrap.bundle.min.js"></script>
+<script src="js/api.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+(async () => {
+  const user = await QQ.init("ADMIN");
+  if (!user) return;
+  try { const o = await QQ.get('/admin/org'); $('name').value = o.name; $('type').value = o.type; } catch (e) { QQ.message($('msg'), e.message); }
+  $('f').addEventListener('submit', async e => {
+    e.preventDefault(); if (!QQ.validate(e.target)) return;
+    try { await QQ.put('/admin/org', { name: $('name').value.trim(), type: $('type').value }); QQ.toast('Saved.'); setTimeout(() => location.reload(), 600); }
+    catch (err) { QQ.message($('msg'), err.message); }
+  });
+})();
+</script>
+</body>
+</html>

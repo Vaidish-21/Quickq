@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Book new token - QuickQ</title>
+  <link href="vendor/bootstrap.min.css" rel="stylesheet">
+  <link href="css/style.css" rel="stylesheet">
+</head>
+<body>
+<div class="app">
+  <aside class="rail" id="side"></aside>
+  <div>
+    <header class="topbar" id="nav"></header>
+    <main class="page">
+
+      <div class="page-head"><div><h1>Book new token</h1><p>Choose a service. Your token is created straight away.</p></div></div>
+      <div class="row g-4">
+        <div class="col-lg-8"><div class="panel panel-pad">
+          <div id="msg"></div>
+          <form id="f" novalidate>
+            <div class="row g-3 mb-3">
+              <div class="col-sm-6"><label class="form-label">Your name</label><input class="form-control" id="cname" readonly></div>
+              <div class="col-sm-6"><label class="form-label">Email</label><input class="form-control" id="cemail" readonly></div>
+            </div>
+            <div class="mb-3"><label class="form-label" for="svc">Service</label><select class="form-select" id="svc" required><option value="">Choose a service</option></select><div class="invalid-feedback">Choose a service to continue.</div></div>
+            <div class="mb-3"><label class="form-label">What it covers</label><textarea class="form-control" id="desc" rows="2" readonly></textarea></div>
+            <div class="mb-3"><label class="form-label">Time for the first customer (set by admin)</label><input class="form-control" id="avg" readonly></div>
+            <div class="mb-4" id="est" hidden></div>
+            <button class="btn btn-primary btn-lg" type="submit">Generate my token</button>
+          </form>
+        </div></div>
+      </div>
+      <div class="modal fade" id="done" tabindex="-1" aria-labelledby="doneTitle"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+        <div class="modal-header"><h2 class="modal-title h5" id="doneTitle">Token generated</h2></div>
+        <div class="modal-body" id="doneBody"></div>
+        <div class="modal-footer"><a href="my-token.html" class="btn btn-primary">View my token</a></div>
+      </div></div></div>
+
+    </main>
+  </div>
+</div>
+<script src="vendor/bootstrap.bundle.min.js"></script>
+<script src="js/api.js"></script>
+<script>
+  const $ = id => document.getElementById(id);
+  (async () => {
+    const user = await QQ.init("CUSTOMER");
+    if (!user) return;
+
+    $('cname').value = user.name; $('cemail').value = user.email;   // taken from the logged-in account
+    let services = [];
+    try {
+      services = await QQ.get('/public/services');
+      $('svc').innerHTML += services.map(s => `<option value="${s.id}">${QQ.esc(s.serviceName)} (${QQ.esc(s.serviceCode)})</option>`).join('');
+    } catch (e) { QQ.message($('msg'), e.message); }
+    let live = [];
+    try { live = await QQ.get('/public/queue-status'); } catch (e) { /* the estimate box just stays hidden */ }
+    function fill() {
+      const s = services.find(x => String(x.id) === $('svc').value);
+      $('desc').value = s ? s.description : ''; $('avg').value = s ? s.averageTime + ' minutes' : '';
+      const q = s && live.find(x => x.serviceId === s.id);
+      $('est').hidden = !q;
+      if (q) $('est').innerHTML = `<div class="alert alert-info mb-0"><b>If you book now:</b> you will be number ${q.newPosition} in the queue, with an estimated wait of <b>${q.estimatedWaitMinutes} minutes</b> ${QQ.riskChip(q.risk)}<div class="small mt-1">${QQ.esc(q.estimateNote)}</div></div>`;
+    }
+    $('svc').addEventListener('change', fill);
+    const pre = new URLSearchParams(location.search).get('service'); if (pre) { $('svc').value = pre; fill(); }
+    $('f').addEventListener('submit', async e => {
+      e.preventDefault(); if (!QQ.validate(e.target)) return;
+      try {
+        const t = await QQ.post('/customer/tokens/' + Number($('svc').value));
+        $('doneBody').innerHTML = `<div class="text-center"><div class="text-muted">${QQ.esc(t.serviceName)}</div><div class="ticket-no">${QQ.esc(t.tokenNumber)}</div>
+        <div class="row mt-3"><div class="col-6"><div class="h4 mb-0">${t.queuePosition}</div><div class="text-muted small">Queue position</div></div><div class="col-6"><div class="h4 mb-0">${t.waitingMinutes} min</div><div class="text-muted small">Estimated wait</div></div></div>
+        <div class="mt-3">${QQ.riskChip(t.risk)}</div>${t.estimateNote ? `<div class="small text-muted mt-2">${QQ.esc(t.estimateNote)}</div>` : ''}</div><p class="text-muted small text-center mt-4 mb-0">We are emailing a confirmation to ${QQ.esc(user.email)}.</p>`;
+        new bootstrap.Modal($('done')).show();
+      } catch (err) { QQ.message($('msg'), err.message); }
+    });
+
+  })();
+</script>
+</body>
+</html>

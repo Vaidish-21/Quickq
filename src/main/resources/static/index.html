@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Home - QuickQ</title>
+  <link href="vendor/bootstrap.min.css" rel="stylesheet">
+  <link href="css/style.css" rel="stylesheet">
+</head>
+<body>
+<div id="nav"></div>
+
+<section class="hero"><div class="wrap"><div class="row g-5 align-items-center">
+  <div class="col-lg-8">
+    <h1>Know your place in line before you leave home.</h1>
+    <p class="lead">Pick a service, take a token, and watch your position and wait time update live. We email you when your turn is close.</p>
+    <a href="login.html?next=book-token.html" class="btn btn-primary btn-lg me-2 mb-2">Book Your Token</a>
+    <a href="check-queue.html" class="btn btn-ghost btn-lg mb-2">Check Queue</a>
+  </div>
+</div></div></section>
+
+<section class="section"><div class="wrap">
+  <h2>Available Services</h2><p class="sub">Choose a service and book your token online.</p>
+  <div class="svc-list" id="svcList"><div class="p-4 text-muted">Loading services...</div></div>
+</div></section>
+
+<footer class="site-foot"><div class="wrap d-flex flex-wrap justify-content-between gap-2"><span><span data-org>QuickQ</span> queue management</span><span>Powered by QuickQ</span></div></footer>
+<script src="vendor/bootstrap.bundle.min.js"></script>
+<script src="js/api.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+(async () => {
+  const user = await QQ.init();
+  
+
+  try {
+    const list = await QQ.get('/public/services');
+    $('svcList').innerHTML = list.length ? list.map(s => `<div class="svc-row"><span class="code">${QQ.esc(s.serviceCode)}</span><span class="nm">${QQ.esc(s.serviceName)}</span>
+      <span class="desc text-muted">${QQ.esc(s.description)}</span><span class="avg num">${s.averageTime} min</span>
+      <a class="btn btn-ghost btn-sm" href="login.html?next=book-token.html&service=${s.id}">Book token</a></div>`).join('')
+      : '<div class="p-4 text-muted">No services have been added yet.</div>';
+  } catch (e) { $('svcList').innerHTML = `<div class="p-4 text-danger">${QQ.esc(e.message)}</div>`; }
+
+})();
+</script>
+</body>
+</html>

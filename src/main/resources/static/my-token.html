@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>My token - QuickQ</title>
+  <link href="vendor/bootstrap.min.css" rel="stylesheet">
+  <link href="css/style.css" rel="stylesheet">
+</head>
+<body>
+<div class="app">
+<aside class="rail" id="side"></aside>
+<div>
+<header class="topbar" id="nav"></header>
+<main class="page">
+
+<div class="page-head"><div><h1>My token</h1><p>Your active token and everything you have booked.</p></div><a href="book-token.html" class="btn btn-ghost">Book new token</a></div>
+<div id="msg"></div>
+<div class="row g-4 mb-4">
+  <div class="col-xl-7" id="current"></div>
+  <div class="col-xl-5"><div class="panel panel-pad" id="details"></div></div>
+</div>
+<div class="panel"><div class="panel-head"><h2>Previous tokens</h2></div><div class="table-wrap"><table class="table-q"><thead><tr><th>Token</th><th>Service</th><th>Date</th><th>Time</th><th>Status</th></tr></thead><tbody id="rows"><tr><td colspan="5" class="state">Loading...</td></tr></tbody></table></div></div>
+
+</main>
+</div>
+</div>
+<script src="vendor/bootstrap.bundle.min.js"></script>
+<script src="js/api.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+(async () => {
+  const user = await QQ.init("CUSTOMER");
+  if (!user) return;
+
+  async function load() {
+    try {
+      const list = await QQ.get('/customer/tokens');
+      QQ.message($('msg'), '');
+      const t = list.find(x => x.status === 'WAITING' || x.status === 'CALLED');
+      $('current').innerHTML = t ? QQ.ticket(t) : `<div class="panel">${QQ.empty('No active token', 'You have nothing in the queue right now.', 'book-token.html', 'Book new token')}</div>`;
+      $('details').innerHTML = t ? `<dl class="dl"><dt>Token number</dt><dd>${QQ.esc(t.tokenNumber)}</dd><dt>Service</dt><dd>${QQ.esc(t.serviceName)}</dd><dt>Booking date</dt><dd>${QQ.fmtDate(t.bookingDate)}</dd><dt>Booking time</dt><dd>${QQ.esc(t.bookingTime)}</dd>
+        <dt>Queue position</dt><dd>${t.status === 'CALLED' ? 'Your turn' : t.queuePosition}</dd><dt>Waiting time</dt><dd>${t.status === 'CALLED' ? '-' : t.waitingMinutes + ' minutes'}</dd><dt>Status</dt><dd>${QQ.statusChip(t.status)}</dd></dl>`
+        : '<p class="text-muted mb-0">Details appear here once you have an active token.</p>';
+      $('rows').innerHTML = list.length ? list.map(x => `<tr><td class="strong">${QQ.esc(x.tokenNumber)}</td><td>${QQ.esc(x.serviceName)}</td><td class="num">${QQ.fmtDate(x.bookingDate)}</td><td class="num">${QQ.esc(x.bookingTime)}</td><td>${QQ.statusChip(x.status)}</td></tr>`).join('') : QQ.stateRow(5, 'No tokens yet. Your bookings will be listed here.');
+    } catch (e) { QQ.message($('msg'), e.message); QQ.failed($('rows'), e, 5); }
+  }
+  load(); QQ.poll(load);
+
+})();
+</script>
+</body>
+</html>

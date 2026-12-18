@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Services - QuickQ</title>
+  <link href="vendor/bootstrap.min.css" rel="stylesheet">
+  <link href="css/style.css" rel="stylesheet">
+</head>
+<body>
+<div id="nav"></div>
+
+<div class="wrap section" style="padding-top:40px"><h2>Available Services</h2><p class="sub">Average times are what the organisation expects per customer. Your own wait depends on the queue.</p>
+<div class="svc-list" id="svcList"><div class="p-4 text-muted">Loading services...</div></div></div>
+<footer class="site-foot"><div class="wrap d-flex flex-wrap justify-content-between gap-2"><span><span data-org>QuickQ</span> queue management</span><span>Powered by QuickQ</span></div></footer>
+<script src="vendor/bootstrap.bundle.min.js"></script>
+<script src="js/api.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+(async () => {
+  const user = await QQ.init();
+  
+
+  try {
+    const list = await QQ.get('/public/services');
+    $('svcList').innerHTML = list.length ? list.map(s => `<div class="svc-row"><span class="code">${QQ.esc(s.serviceCode)}</span><span class="nm">${QQ.esc(s.serviceName)}</span>
+      <span class="desc text-muted">${QQ.esc(s.description)}</span><span class="avg num">${s.averageTime} min</span>
+      <a class="btn btn-ghost btn-sm" href="login.html?next=book-token.html&service=${s.id}">Book token</a></div>`).join('')
+      : '<div class="p-4 text-muted">No services are open yet. Please check back soon.</div>';
+  } catch (e) { $('svcList').innerHTML = `<div class="p-4 text-danger">${QQ.esc(e.message)}</div>`; }
+
+})();
+</script>
+</body>
+</html>

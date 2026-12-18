@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>All users - QuickQ</title>
+  <link href="vendor/bootstrap.min.css" rel="stylesheet">
+  <link href="css/style.css" rel="stylesheet">
+</head>
+<body>
+<div class="app">
+  <aside class="rail" id="side"></aside>
+  <div>
+    <header class="topbar" id="nav"></header>
+    <main class="page">
+
+      <div class="page-head"><div><h1>All users</h1><p>Every customer, staff member and admin. Type to search by name, email or mobile.</p></div></div>
+      <div id="msg"></div>
+      <div class="metrics">
+        <div class="metric"><div class="v" id="cAll">-</div><div class="l">Total users</div></div>
+        <div class="metric"><div class="v" id="cCust">-</div><div class="l">Customers</div></div>
+        <div class="metric"><div class="v" id="cStaff">-</div><div class="l">Staff</div></div>
+        <div class="metric"><div class="v" id="cAdmin">-</div><div class="l">Admins</div></div>
+      </div>
+      <div class="panel panel-pad mb-3"><div class="row g-3">
+        <div class="col-md-8"><label class="form-label" for="q">Live search</label><input class="form-control" id="q" placeholder="Search name, email or mobile" autocomplete="off"></div>
+        <div class="col-md-4"><label class="form-label" for="role">Role</label><select class="form-select" id="role"><option value="">All roles</option><option value="CUSTOMER">Customer</option><option value="STAFF">Staff</option><option value="ADMIN">Admin</option></select></div>
+      </div></div>
+      <div class="panel"><div class="table-wrap"><table class="table-q"><thead><tr><th>ID</th><th>Name</th><th>Email</th><th>Mobile</th><th>Role</th></tr></thead><tbody id="rows"></tbody></table></div></div>
+
+    </main>
+  </div>
+</div>
+<script src="vendor/bootstrap.bundle.min.js"></script>
+<script src="js/api.js"></script>
+<script>
+  const $ = id => document.getElementById(id);
+  (async () => {
+    const user = await QQ.init("ADMIN");
+    if (!user) return;
+    let all = [];
+    const LABEL = { CUSTOMER: 'Customer', STAFF: 'Staff', ADMIN: 'Admin' };
+    function show() {
+      const q = $('q').value.trim().toLowerCase(), r = $('role').value;
+      const list = all.filter(u => (!r || u.role === r) && (!q || [u.name, u.email, u.mobile].some(v => String(v).toLowerCase().includes(q))));
+      $('rows').innerHTML = list.length
+              ? list.map(u => `<tr><td class="num">${u.id}</td><td class="strong">${QQ.esc(u.name)}</td><td>${QQ.esc(u.email)}</td><td class="num">${QQ.esc(u.mobile)}</td><td>${LABEL[u.role] || QQ.esc(u.role)}</td></tr>`).join('')
+              : QQ.stateRow(5, 'No users match your search.');
+    }
+    $('rows').innerHTML = QQ.skeletonRows(5);
+    try {
+      all = await QQ.get('/admin/users');
+      $('cAll').textContent = all.length;
+      $('cCust').textContent = all.filter(u => u.role === 'CUSTOMER').length;
+      $('cStaff').textContent = all.filter(u => u.role === 'STAFF').length;
+      $('cAdmin').textContent = all.filter(u => u.role === 'ADMIN').length;
+      show();
+    } catch (e) { QQ.failed($('rows'), e, 5); }
+    $('q').addEventListener('input', show); $('role').addEventListener('change', show);
+  })();
+</script>
+</body>
+</html>
